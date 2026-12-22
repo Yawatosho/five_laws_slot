@@ -165,6 +165,7 @@
   function spin() {
     if (phase==='intro') prepare();
     clearSpeech();
+    game.classList.remove('skippable');
     setPhase('spinning');
     since = performance.now();
     chatter.start(since);
@@ -174,6 +175,7 @@
   function begin(retry=false) {
     clearResult();
     index = 0; answers = [];
+    game.classList.toggle('skippable',!retry);
     setPhase('opening'); prepare();
     chatter.reset();
     if (retry) exchange('retry',spin);
@@ -222,6 +224,9 @@
     Sound.jingle(choice.correct);
     Art.burst(choice.correct);
     exchange(choice.line);
+    if (answers.length===laws.length && answers.every(a=>!a.correct)) {
+      Sound.preload(['detective_result_0','librarian_result_0']);
+    }
   }
   function shareLink() {
     const url = document.querySelector('meta[property="og:url"]').content;
@@ -280,6 +285,13 @@
       case 'summary': begin(true); break;
     }
   }
+  // Handle a single click before the reel sees it. The final skip must not also stop it.
+  game.addEventListener('click',e=>{
+    if (!game.classList.contains('skippable') || hiddenAt!==null ||
+        e.target.closest('#sound, #start, #speed, footer, a')) return;
+    e.stopPropagation();
+    Sound.skipLine();
+  },true);
   // STOP uses the press timestamp. Do not let the release click advance.
   for (const control of [action, $('frame')]) {
     let pressPhase;

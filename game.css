@@ -138,6 +138,8 @@ ol {list-style:none; padding:0; margin:0}
 .lights {display:flex; position:absolute; height:19px; top:0; left:15px; right:15px; justify-content:space-between; align-items:center}
 .lights.bottom {top:auto; bottom:0}
 .lights i {width:10px; height:10px; border-radius:50%; background:#fffde8; box-shadow:0 1px 2px #078bcf,0 0 4px white}
+#game.skippable {cursor:pointer}
+.skippable #action:disabled {pointer-events:none}
 :is([data-state=spinning],[data-state=reveal]) #frame {cursor:pointer}
 [data-state=spinning] .lights i {animation:flash var(--step) infinite steps(2)}
 [data-state=spinning] .lights i:nth-child(even) {animation-delay:calc(var(--step) / -2)}

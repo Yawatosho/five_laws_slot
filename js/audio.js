@@ -267,6 +267,10 @@ const Sound = (() => {
       }).catch(fallback);
     }
   }
+  // Use the same guarded completion path as natural playback, even during decode.
+  function skipLine() {
+    if (current && !paused && !document.hidden) current.finish();
+  }
   function update(ms) {
     const line = current;
     if (!line) return;
@@ -304,5 +308,5 @@ const Sound = (() => {
     for (const osc of tones) osc.stop();
     duckUntil = 0; mix();
   }
-  return {unlock, preload, tick, clack, jingle, stopLine, speak, update, toggle, pause, reset};
+  return {unlock, preload, tick, clack, jingle, stopLine, skipLine, speak, update, toggle, pause, reset};
 })();
