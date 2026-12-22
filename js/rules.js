@@ -1,9 +1,9 @@
 // Candidate IDs describe the script, never the position on a shuffled reel.
 const Rules = (() => {
   const step = 200; // Default milliseconds per word.
-  const fasterPerHit = 10; // Milliseconds removed from each subsequent word.
+  const fasterPerHit = 20; // Milliseconds removed from each subsequent word.
   function roundStep(correct, base = step) {
-    return Math.max(150, base - correct*fasterPerHit);
+    return Math.max(120, base - correct*fasterPerHit);
   }
   function law(number, prefix, suffix, words, meaning) {
     const choices = words.split(' ').map((word, i) => {
