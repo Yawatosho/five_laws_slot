@@ -1,6 +1,10 @@
 // Candidate IDs describe the script, never the position on a shuffled reel.
 const Rules = (() => {
   const step = 200; // Default milliseconds per word.
+  const fasterPerHit = 10; // Milliseconds removed from each subsequent word.
+  function roundStep(correct, base = step) {
+    return Math.max(150, base - correct*fasterPerHit);
+  }
   function law(number, prefix, suffix, words, meaning) {
     const choices = words.split(' ').map((word, i) => {
       const id = i === 0 ? 'ok' : 'ng' + i;
@@ -63,6 +67,6 @@ const Rules = (() => {
     const line = 'result_' + ['0','01','23','23','4','5'][score];
     return {score, line};
   }
-  return {laws, reel, result, step};
+  return {laws, reel, result, step, roundStep};
 })();
 if (typeof module !== 'undefined') module.exports = Rules;

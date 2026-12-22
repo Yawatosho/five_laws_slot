@@ -20,7 +20,8 @@
   let interval = Rules.step;
   function setSpeed(ms) {
     delay.value = ms;
-    const next = delay.valueAsNumber;
+    // Keep the slider as the starting speed, including across retries.
+    const next = Rules.roundStep(Rules.result(answers).score, delay.valueAsNumber);
     if (phase==='spinning') {
       // Preserve the current fraction of the reel when the speed changes.
       const now = hiddenAt ?? performance.now();
@@ -147,6 +148,7 @@
   }
   function prepare() {
     const q = laws[index];
+    setSpeed(delay.valueAsNumber);
     progress();
     phrase('prefix',q.prefix); phrase('suffix',q.suffix);
     reel = Rules.reel(q);
