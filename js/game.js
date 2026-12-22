@@ -70,6 +70,11 @@
     action.disabled = name==='opening' || name==='intro' || name==='braking';
     $('summary').hidden = name!=='summary';
     $('machine').hidden = name==='summary';
+    // Preserve the red STOP cap through its short downstroke, even on an exact stop.
+    if (name==='reveal' && performance.now()-lastStop<90) return;
+    updateAction(name);
+  }
+  function updateAction(name) {
     if (name==='spinning' || action.disabled) {
       action.className = 'key stop';
       action.textContent = 'STOP';
@@ -104,6 +109,8 @@
     Captions.render(speech,id,true);
     if (phase==='spinning') {
       faces(left ? expression : 2, left ? 0 : expression);
+    } else if (phase==='summary' && id.endsWith('_result_0')) {
+      faces(left ? 5 : 0, left ? 0 : 5);
     } else if (phase==='reveal' || phase==='summary') {
       const good = phase==='summary' ? Rules.result(answers).score>=4 : answers[index].correct;
       faces(good ? 5 : left ? 1 : 4, good ? (left ? 0 : 5) : (left ? 2 : 1));
@@ -119,7 +126,7 @@
     el.textContent = text;
     el.style.fontSize = Math.min(30, Math.floor(309/text.length))+'px';
   }
-  function draw(position, locked=false) {
+  function draw(position, locked=false, offset=position.offset) {
     if (rendered !== position.index) {
       if (rendered!==null && !locked) Sound.tick();
       rendered = position.index;
@@ -129,10 +136,11 @@
         view.dataset.id = choice.id;
       });
     }
-    strip.style.transform = 'translate3d(0,'+(position.offset*spacing)+'px,0)';
+    strip.style.transform = 'translate3d(0,'+(offset*spacing)+'px,0)';
   }
   function clearResult() {
     chatter.cancel(); Sound.reset(); Art.clear();
+    game.classList.remove('impact');
     delete game.dataset.hit;
     verdict.replaceChildren(); $('stamp').replaceChildren();
     $('machine').removeAttribute('aria-label');
@@ -178,19 +186,24 @@
   function stop(time) {
     chatter.cancel();
     Sound.stopLine();
-    clearSpeech();
     lastStop = time;
     brake = reel.brake(time-since,interval);
+    Sound.clack();
+    clearSpeech();
     setPhase('braking');
+    game.style.setProperty('--pop-delay',Math.max(0,brake.duration-78)+'ms');
+    game.classList.add('impact');
     settle(time);
   }
   function settle(now) {
     const elapsed = now-lastStop;
     const position = brake.frame(elapsed);
-    draw(position,true);
+    // Anchor the strip to the committed word so only that row pops during the slide.
+    const {target} = brake;
+    draw(target,true,position.index-target.index+position.offset);
     if (elapsed < brake.duration) return;
     brake = null;
-    const choice = position.choice;
+    const choice = target.choice;
     answers.push(choice);
     setPhase('reveal');
     progress();
@@ -323,6 +336,7 @@
     if (!document.hidden && hiddenAt===null) {
       if (phase==='spinning') draw(reel(now-since,interval));
       else if (phase==='braking') settle(now);
+      if (phase==='reveal' && action.classList.contains('stop') && now-lastStop>=90) updateAction(phase);
       Sound.update(Math.max(0,now-lastFrame));
       if (phase==='spinning') chatter.update(now,speakDuringSpin,clearSpeech,Sound.preload);
     }

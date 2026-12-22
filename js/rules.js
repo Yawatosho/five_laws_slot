@@ -47,7 +47,7 @@ const Rules = (() => {
       const distance = target - start.index - start.offset;
       const duration = 120*Math.sqrt(distance);
       return {
-        duration,
+        duration, target:frameAt(target),
         frame(elapsed) {
           if (elapsed >= duration) return frameAt(target);
           // Fast forward travel with a short, firm ease-out at the stop.
@@ -60,7 +60,7 @@ const Rules = (() => {
   }
   function result(answers) {
     const score = answers.filter(a => a.correct).length;
-    const line = 'result_' + (score < 2 ? '01' : score < 4 ? '23' : score);
+    const line = 'result_' + ['0','01','23','23','4','5'][score];
     return {score, line};
   }
   return {laws, reel, result, step};

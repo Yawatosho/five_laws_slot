@@ -76,6 +76,7 @@ function scoreBuffer(ctx) {
 const Sound = (() => {
   let paused = false;
   let ctx, music, effects, speech, main, tune, enabled = true;
+  let latch;
   let current, talking = false, duckUntil = 0;
   const offlineFile = location.protocol === 'file:' && !window.WavData;
   const voiceURL = id => window.WavData?.[id] || window.IntroAudio?.[id] ||
@@ -107,6 +108,7 @@ const Sound = (() => {
         limiter.connect(ctx.destination);
         main = bus(limiter,.9);
         music = bus(main,.12); effects = bus(main,.42); speech = bus(main,.88);
+        latch = makeLatch();
         const silent = ctx.createBufferSource();
         silent.buffer = ctx.createBuffer(1,1,ctx.sampleRate);
         silent.connect(main); silent.start();
@@ -135,11 +137,48 @@ const Sound = (() => {
     osc.onended = () => { tones.delete(osc); osc.disconnect(); env.disconnect(); };
   }
   function tick() {tone(940,490,.042,.105); tone(1780,1400,.028,.046)}
+  // One short latch sound: metal contact, a low slam, then a lighter catch.
+  // Synthesize once, independently of the reel's random number generator.
+  function makeLatch() {
+    const rate=ctx.sampleRate;
+    const buffer=ctx.createBuffer(1,Math.round(.112*rate),rate);
+    const pcm=buffer.getChannelData(0);
+    const tau=2*Math.PI;
+    let seed=23, prev=0, grit=0;
+    for (let i=0;i<pcm.length;i++) {
+      const t=i/rate;
+      seed=(Math.imul(1664525,seed)+1013904223)>>>0;
+      const noise=seed/2147483648-1;
+      const edge=noise-prev;
+      prev=noise;
+      grit+=.42*(noise-grit);
+      const body=.54*Math.sin(tau*(106*t+1.65*(1-Math.exp(-152*t))))*Math.exp(-52*t);
+      const contact=(.35*edge+.42*grit)*Math.exp(-155*t);
+      const plate=(.14*Math.sin(tau*1178*t)+.08*Math.sin(tau*2724*t))*Math.exp(-69*t);
+      const u=t-.029;
+      const catchSound=u<0 ? 0 :
+        (.54*grit+.22*edge)*Math.exp(-92*u)+
+        (.15*Math.sin(tau*461*u)+.1*Math.sin(tau*1835*u)+.07*Math.sin(tau*3233*u))*Math.exp(-43*u);
+      pcm[i]=(body+contact+plate+catchSound)*Math.min(1,(.112-t)*500);
+    }
+    return buffer;
+  }
+  function clack() {
+    if (!enabled || !ctx || document.hidden || paused) return;
+    const node=ctx.createBufferSource();
+    node.buffer=latch;
+    node.connect(effects);
+    tones.add(node);
+    node.onended=()=>{ tones.delete(node); node.disconnect(); };
+    node.start();
+  }
   function jingle(hit, final=false) {
     if (!ctx || !enabled) return;
     duckUntil = ctx.currentTime + .74; mix();
-    tone(280,80,.095,.48,0,'triangle');
-    tone(1600,620,.066,.28);
+    if (final) {
+      tone(280,80,.095,.48,0,'triangle');
+      tone(1600,620,.066,.28);
+    }
     if (hit || final) {
       const notes = final ? [523,659,784,1047,1319,1568] : [659,880,1109,1319];
       notes.forEach((hz,i) => {
@@ -178,7 +217,7 @@ const Sound = (() => {
   }
   function preload(ids) {
     if (!ctx || offlineFile || !enabled) return;
-    for (const id of ids) if (!buffers.has(id)) waiting.add(id);
+    for (const id of ids) if (!CaptionOnly.includes(id) && !buffers.has(id)) waiting.add(id);
     pump();
   }
   function stopLine() {
@@ -208,7 +247,7 @@ const Sound = (() => {
       if (current !== line) return;
       line.limit = Math.max(reading, line.elapsed+220);
     };
-    if (!enabled || !ctx) {fallback(); return}
+    if (!enabled || !ctx || CaptionOnly.includes(id)) {fallback(); return}
     talking = true; mix();
     if (offlineFile) {
       // Local file origins usually disallow fetch. Reuse one HTMLAudioElement.
@@ -265,5 +304,5 @@ const Sound = (() => {
     for (const osc of tones) osc.stop();
     duckUntil = 0; mix();
   }
-  return {unlock, preload, tick, jingle, stopLine, speak, update, toggle, pause, reset};
+  return {unlock, preload, tick, clack, jingle, stopLine, speak, update, toggle, pause, reset};
 })();

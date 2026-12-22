@@ -97,6 +97,8 @@ const Captions = (() => {
     librarian_result_4: '次は五つとも|当ててみせます！',
     detective_result_23: 'なかなか面白い|五法則だったね。',
     librarian_result_23: '本物の五法則も、|ぜひ覚えてくださいね。',
+    detective_result_0: '司書さん、|新しい図書館学を|作っちゃったね',
+    librarian_result_0: 'ランガナタン先生に|怒られてしまいますね',
     detective_result_01: '司書さんの|新しい五法則が|できちゃったね。',
     librarian_result_01: 'ふふ。今度こそ、|きちんと当てます！',
     detective_retry: 'もう一回、|いってみる？',
